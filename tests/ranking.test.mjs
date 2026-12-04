@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { finalSelection, rankIsCurrent, rankingTotals, placeRank } from '../dates/ranking.mjs';
+import { finalSelection, rankIsCurrent, rankingTotals, placeRank, completeRankOrder, reorderRanks } from '../dates/ranking.mjs';
 const results={joe:['chill','boat','palm','miami'],molly:['chill','boat','palm','miami']};
 const rank=order=>({joePicks:results.joe,mollyPicks:results.molly,order});
 test('no mutual match stays in swiping; one shared match wins automatically',()=>{
@@ -45,4 +45,18 @@ test('dragging swaps ranked cards and replaces a slot without duplicates',()=>{
  assert.deepEqual(placeRank(['chill','boat','palm'],'palm',0),['palm','boat','chill']);
  assert.deepEqual(placeRank(['chill','boat','palm'],'miami',1),['chill','miami','palm']);
  assert.deepEqual(placeRank([null,'boat',null],'chill',0),['chill','boat',null]);
+});
+
+test('prefills every mutual match and preserves saved top-three order',()=>{
+ assert.deepEqual(completeRankOrder([],['chill','boat','palm']),['chill','boat','palm']);
+ assert.deepEqual(completeRankOrder(['boat',null,'boat','gummies'],['chill','boat','palm','miami']),['boat','chill','palm','miami']);
+ assert.deepEqual(completeRankOrder(['palm','boat','chill'],['chill','boat','palm','miami']),['palm','boat','chill','miami']);
+});
+test('moving a match shifts the list and promotes an extra match into the scored top three',()=>{
+ const matches=['chill','boat','palm','miami'];
+ assert.deepEqual(reorderRanks(matches,'miami',0),['miami','chill','boat','palm']);
+ assert.deepEqual(reorderRanks(matches,'chill',2),['boat','palm','chill','miami']);
+ const all={joe:matches,molly:matches},order=reorderRanks(matches,'miami',0).slice(0,3);
+ assert.equal(rankIsCurrent({joePicks:matches,mollyPicks:matches,order},all),true);
+ assert.deepEqual(matches,['chill','boat','palm','miami']);
 });

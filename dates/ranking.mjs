@@ -14,3 +14,6 @@ export function finalSelection(results,ranks={}){
  return{stage:'final',winner,reason:'wife-tie',totals};
 }
 export function placeRank(order,id,index){const next=[...order],before=next.indexOf(id),displaced=next[index];if(before===index)return next;if(before>=0)next[before]=displaced||null;next[index]=id;return next}
+
+export function completeRankOrder(order,matches){const eligible=new Set(matches),seen=new Set(),result=[];for(const id of [...(Array.isArray(order)?order:[]),...matches])if(eligible.has(id)&&!seen.has(id)){seen.add(id);result.push(id)}return result}
+export function reorderRanks(order,id,index){const from=order.indexOf(id);if(from<0||index<0||index>=order.length)return [...order];const next=[...order];next.splice(from,1);next.splice(index,0,id);return next}

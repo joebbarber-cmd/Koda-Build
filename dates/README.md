@@ -25,7 +25,7 @@ Validation: `node --test tests/firestore-http.test.mjs`; browser test of Molly s
 
 ## Ranking and the final date
 
-Once both people finish swiping, mutual matches can be ranked using mini photo cards. Drag cards into 1st, 2nd, and 3rd, or tap a card and then a slot. Rankings award 3, 2, and 1 points. Two mutual matches require two ranked cards; a single mutual match wins automatically. Ranking ballots stay hidden from the other role until both have submitted valid rankings.
+Once both people finish swiping, mutual matches can be ranked using mini photo cards. All mutual matches start in a prefilled list. Drag to reorder, use the Up/Down buttons, or select one card and tap another position. Only the first three are submitted for points; there are no blank slots. Rankings award 3, 2, and 1 points. Two mutual matches require two ranked cards; a single mutual match wins automatically. Ranking ballots stay hidden from the other role until both have submitted valid rankings.
 
 Both pages calculate the same winning card from the saved ballots. If the highest scores tie, Molly’s higher-ranked choice among the tied dates wins: “Tie goes to the wife ;)”. There is no additional voting step. The result survives reloads. Changing swipe sets or ranking orders invalidates ballots that no longer apply. Results remain separate for every calendar date.
 

@@ -2,9 +2,9 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebas
 import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { initializeFirestore, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { createFirestoreClient } from '/dates/firestore-http.mjs?v=fast-submit-1';
-import { createRankingUI } from '/dates/ranking-ui.mjs?v=ranking-2';
+import { createRankingUI } from '/dates/ranking-ui.mjs?v=ranking-3';
 // Refresh an older cached HTML shell before using the simplified page controls.
-if(!document.querySelector('#entry-page')||!document.querySelector('#ranking-section')){location.replace(location.pathname+'?update=ranking-2'+location.hash);await new Promise(()=>{})}
+if(!document.querySelector('#entry-page')||!document.querySelector('#ranking-section')){location.replace(location.pathname+'?update=ranking-3'+location.hash);await new Promise(()=>{})}
 const firebaseConfig={apiKey:'AIzaSyDDLo3Lrx8ai0YpshrMNsQaLqBgUeRjwUI',authDomain:'date-night-swipe-f4424.firebaseapp.com',projectId:'date-night-swipe-f4424',storageBucket:'date-night-swipe-f4424.firebasestorage.app',messagingSenderId:'838833567841',appId:'1:838833567841:web:d4b6835cfcc2d472335220'};
 const firebaseApp=initializeApp(firebaseConfig),firebaseAuth=getAuth(firebaseApp),db=initializeFirestore(firebaseApp,{experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,experimentalLongPollingOptions:{timeoutSeconds:5}});
 const httpDb=createFirestoreClient({projectId:firebaseConfig.projectId,getToken:async refresh=>(await readyUser()).getIdToken(refresh)});
