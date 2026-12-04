@@ -2,7 +2,7 @@ export const sameList=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.le
 export const mutualMatches=results=>results.joe.filter(id=>results.molly.includes(id));
 export const rankCount=matches=>Math.min(3,matches.length);
 export const points=(order,id)=>{const index=order.indexOf(id);return index<0?0:3-index};
-export function rankIsCurrent(rank,results){const matches=mutualMatches(results);return matches.length>1&&!!rank&&sameList(rank.joePicks,results.joe)&&sameList(rank.mollyPicks,results.molly)&&Array.isArray(rank.order)&&rank.order.length===rankCount(matches)&&new Set(rank.order).size===rank.order.length&&rank.order.every(id=>matches.includes(id))}
+export function rankIsCurrent(rank,results){const matches=mutualMatches(results);return matches.length>1&&!!rank&&rank.submitted!==false&&sameList(rank.joePicks,results.joe)&&sameList(rank.mollyPicks,results.molly)&&Array.isArray(rank.order)&&rank.order.length===rankCount(matches)&&new Set(rank.order).size===rank.order.length&&rank.order.every(id=>matches.includes(id))}
 export function rankingTotals(results,ranks){return mutualMatches(results).map(id=>({id,joe:points(ranks.joe.order,id),molly:points(ranks.molly.order,id),total:points(ranks.joe.order,id)+points(ranks.molly.order,id)})).sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id))}
 export function tiedLeaders(results,ranks){const totals=rankingTotals(results,ranks);return totals.filter(row=>row.total===totals[0]?.total).map(row=>row.id)}
 export function finalSelection(results,ranks={}){

@@ -60,3 +60,16 @@ test('moving a match shifts the list and promotes an extra match into the scored
  assert.equal(rankIsCurrent({joePicks:matches,mollyPicks:matches,order},all),true);
  assert.deepEqual(matches,['chill','boat','palm','miami']);
 });
+
+test('withdrawing either ranking immediately removes the selected date',()=>{
+ const ranks={joe:rank(['chill','boat','palm']),molly:rank(['boat','chill','palm'])};
+ assert.equal(finalSelection(results,ranks).stage,'final');
+ for(const role of ['joe','molly']){const pending={...ranks,[role]:{...ranks[role],submitted:false,order:[]}};assert.equal(finalSelection(results,pending).stage,'ranking');assert.equal(finalSelection(results,pending).winner,undefined)}
+ const pending={...ranks,joe:{...ranks.joe,submitted:false}};assert.equal(rankIsCurrent(pending.joe,results),false);
+});
+test('a new date appears only after the pending owner submits the new ranking',()=>{
+ const ranks={joe:{...rank(['chill','boat','palm']),submitted:false,order:[]},molly:{...rank(['boat','chill','palm']),submitted:true}};
+ assert.equal(finalSelection(results,ranks).stage,'ranking');
+ ranks.joe={...rank(['boat','palm','chill']),submitted:true};
+ assert.equal(finalSelection(results,ranks).winner,'boat');
+});

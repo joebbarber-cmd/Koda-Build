@@ -23,11 +23,28 @@ let ranks={joe:rank(['chill','boat','palm']),molly:rank(['boat','palm','chill'])
 await save(joe,'joe','rankings',ranks.joe);await denied(()=>molly.db.get(base+'/rankings/joe'));await denied(()=>save(molly,'joe','rankings',ranks.molly));await denied(()=>stranger.db.get(base+'/rankings/joe'));
 assert.deepEqual(await joe.db.get(base+'/rankings/joe'),ranks.joe);
 await save(molly,'molly','rankings',ranks.molly);assert.deepEqual(await joe.db.get(base+'/rankings/molly'),ranks.molly);assert.deepEqual(await molly.db.get(base+'/rankings/joe'),ranks.joe);assert.equal(finalSelection(results,ranks).winner,'boat');
+// A re-ranking is a server-side withdrawal, not just a local edit.
+const pendingJoe={joePicks:picks,mollyPicks:picks,order:[],submitted:false};
+await save(joe,'joe','rankings',pendingJoe);
+assert.equal((await joe.db.get(base+'/rankings/joe')).submitted,false);
+assert.equal(finalSelection(results,{joe:pendingJoe,molly:ranks.molly}).winner,undefined);
+await denied(()=>molly.db.get(base+'/rankings/joe'));
+await save(molly,'molly','rankings',{...ranks.molly,submitted:true});
+assert.equal(finalSelection(results,{joe:pendingJoe,molly:ranks.molly}).stage,'ranking');
+await save(joe,'joe','rankings',{...ranks.joe,submitted:true});
+assert.equal(finalSelection(results,{joe:await molly.db.get(base+'/rankings/joe'),molly:await joe.db.get(base+'/rankings/molly')}).winner,'boat');
+const notePath=base+'/plans/boat/notes/joe',answerText=JSON.stringify({drinks:{choices:['Red wine','Champagne'],detail:'A favorite bottle.'}});
+await joe.db.commit([joe.db.write(notePath,{answers:answerText},{timestamps:['updatedAt']})]);
+assert.equal((await molly.db.get(notePath)).answers,answerText);
+await denied(()=>molly.db.commit([molly.db.write(notePath,{answers:'{}'},{timestamps:['updatedAt']})]));
+await denied(()=>stranger.db.get(notePath));
+await denied(()=>joe.db.commit([joe.db.write(base+'/plans/gummies/notes/joe',{answers:'{}'},{timestamps:['updatedAt']})]));
+await denied(()=>joe.db.commit([joe.db.write(notePath,{answers:'x'.repeat(6001)},{timestamps:['updatedAt']})]));
 ranks.molly=rank(['boat','chill','palm']);await save(molly,'molly','rankings',ranks.molly);assert.equal(finalSelection(results,ranks).winner,'boat');assert.equal(finalSelection(results,ranks).reason,'wife-tie');
 await vote(joe,'joe',['boat','palm','miami']);await denied(()=>molly.db.get(base+'/rankings/joe'));
 assert.equal(finalSelection({...results,joe:['boat','palm','miami']},ranks).stage,'ranking');
 await vote(joe,'joe',picks);
 // A fresh day is left for browser drag-and-drop tests; the old day has a final result.
 const nextDay='2026-12-05';await joe.db.commit([fresh(nextDay)]);await vote(molly,'molly',picks,root+'/rounds/'+nextDay);await vote(joe,'joe',picks,root+'/rounds/'+nextDay);
-console.log('PASS: ranking privacy, matched-only validation, scoring, Molly’s tie preference, role ownership, and stale-ranking invalidation.');
+console.log('PASS: server-authoritative re-ranking, shared-date withdrawal, cross-person planning notes, ownership, date-specific questions, and ranking privacy.');
 if(process.argv.includes('--emit-fixture'))console.log(JSON.stringify(fixture));

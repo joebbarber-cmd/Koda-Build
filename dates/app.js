@@ -1,10 +1,11 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
-import { initializeFirestore, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+import { initializeFirestore, collection, doc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 import { createFirestoreClient } from '/dates/firestore-http.mjs?v=fast-submit-1';
-import { createRankingUI } from '/dates/ranking-ui.mjs?v=ranking-5';
+import { createPlanningUI } from '/dates/planning-ui.mjs?v=planning-1';
+import { createRankingUI } from '/dates/ranking-ui.mjs?v=planning-1';
 // Refresh an older cached HTML shell before using the simplified page controls.
-if(!document.querySelector('#entry-page')||!document.querySelector('#ranking-section')){location.replace(location.pathname+'?update=ranking-5'+location.hash);await new Promise(()=>{})}
+if(!document.querySelector('#entry-page')||!document.querySelector('#ranking-section')||!document.querySelector('#planning-section')){location.replace(location.pathname+'?update=planning-1'+location.hash);await new Promise(()=>{})}
 const firebaseConfig={apiKey:'AIzaSyDDLo3Lrx8ai0YpshrMNsQaLqBgUeRjwUI',authDomain:'date-night-swipe-f4424.firebaseapp.com',projectId:'date-night-swipe-f4424',storageBucket:'date-night-swipe-f4424.firebasestorage.app',messagingSenderId:'838833567841',appId:'1:838833567841:web:d4b6835cfcc2d472335220'};
 const firebaseApp=initializeApp(firebaseConfig),firebaseAuth=getAuth(firebaseApp),db=initializeFirestore(firebaseApp,{experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,experimentalLongPollingOptions:{timeoutSeconds:5}});
 const httpDb=createFirestoreClient({projectId:firebaseConfig.projectId,getToken:async refresh=>(await readyUser()).getIdToken(refresh)});
@@ -79,7 +80,8 @@ const reviewDialog=document.querySelector('#review-dialog');function openReview(
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();if(a.getAttribute('href')==='#favorites'){openReview();return;}document.querySelector(a.getAttribute('href')==='#'?'#ideas':a.getAttribute('href'))?.scrollIntoView({behavior:'smooth'})});
 const roundStatus=document.querySelector('#round-status'),submitPicks=document.querySelector('#submit-picks');
 let lastRound=null,rankSaving=false;
-const rankUI=createRankingUI({element:document.querySelector('#ranking-section'),cards:dates,photo,db:httpDb,onPlan:open,onBusy:value=>{rankSaving=value;document.querySelectorAll('.past-date-item,#latest-date,#see-matches,.comparison-restart,#finish-restart').forEach(button=>button.disabled=value)}});
+const planUI=createPlanningUI({element:document.querySelector('#planning-section'),db:httpDb,subscribe:(path,onData,onError)=>onSnapshot(doc(db,path),snapshot=>onData(snapshot.exists()?snapshot.data():null),onError)});
+const rankUI=createRankingUI({element:document.querySelector('#ranking-section'),cards:dates,photo,db:httpDb,onPlan:open,onSelection:selected=>{if(!selected||!pairId||!lastRound){planUI.clear();return}const choice=dates.find(date=>date.id===selected.winner);planUI.update({pair:pairId,day:roundId,who:lastRound.who,choice:choice.id,title:choice.title})},onBusy:value=>{rankSaving=value;document.querySelectorAll('.past-date-item,#latest-date,#see-matches,.comparison-restart,#finish-restart').forEach(button=>button.disabled=value)}});
 function personalLabels(role){const name=role==='joe'?'Joe':'Molly';document.querySelector('#profile-name').textContent=name+'’s date nights';document.querySelectorAll('[data-personal-shortlist]').forEach(el=>el.textContent=name+'’s shortlist');document.title=name+' · Date Night Swipe'}
 function deckVisibility(show){for(const selector of ['#deck','#vote-controls','.keyboard-hint','.deck-top'])document.querySelector(selector).classList.toggle('hidden',!show)}
 function renderRound(data){if(!data.submitted&&submissionState==='saved'){submissionState='idle';history=[];saveSwipes();drawDeck();favorites()}lastRound=data;personalLabels(data.who);const matched=data.matches!==null;deckVisibility(!matched);document.querySelector('#refresh-matches').classList.toggle('hidden',!data.submitted||matched);document.querySelector('#see-matches').classList.toggle('hidden',!matched);if(data.submitted&&submissionState!=='saving'&&submissionState!=='error'){submissionState='saved';history=dates.map(d=>({id:d.id,like:data.ownPicks.includes(d.id)}));saveSwipes();favorites();drawDeck()}

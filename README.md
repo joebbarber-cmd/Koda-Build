@@ -165,3 +165,8 @@ The copy focuses on:
 **Inspired by:** Clean, minimalist design principles from companies like Lemonade, Stripe, and Linear.
 
 **Built for:** Small business owners who need custom apps without the enterprise price tag.  
+
+### Shared date planning
+After the date is selected, both permanent profile pages show five questions tailored to that date. Quick choices allow multiple selections and “Surprise me,” with optional details. Answers autosave to that date’s Firestore `plans/{choice}/notes/{role}` document; each person can edit their own answers and see their partner’s answers. Unsaved drafts remain on the device for retry.
+
+Starting a new ranking first withdraws that person’s submitted ranking in Firestore. The selected date and planning section disappear until both current rankings are submitted. Completed server rankings take precedence over stale browser drafts. The integration test creates isolated test rounds to verify withdrawal, resubmission, shared answers, and ownership without changing Joe and Molly’s real picks.

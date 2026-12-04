@@ -53,12 +53,12 @@ service cloud.firestore {
     function rankingSnapshotValid(r,joe,molly) {
      let matches=joe.picks.toSet().intersection(molly.picks.toSet());
      let count=matches.size()<3 ? matches.size() : 3;
-     return r.keys().hasOnly(['joePicks','mollyPicks','order']) && r.joePicks==joe.picks && r.mollyPicks==molly.picks && r.order is list && count>1 && r.order.size()==count && r.order.toSet().size()==count && matches.hasAll(r.order);
+     return r.keys().hasOnly(['joePicks','mollyPicks','order','submitted']) && r.get('submitted',true)==true && r.joePicks==joe.picks && r.mollyPicks==molly.picks && r.order is list && count>1 && r.order.size()==count && r.order.toSet().size()==count && matches.hasAll(r.order);
     }
     function rankingValid(r) {
      let joe=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/joe).data;
      let molly=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/molly).data;
-     return rankingSnapshotValid(r,joe,molly);
+     return rankingSnapshotValid(r,joe,molly) || (r.keys().hasOnly(['joePicks','mollyPicks','order','submitted']) && r.get('submitted',true)==false && r.joePicks==joe.picks && r.mollyPicks==molly.picks && r.order is list && r.order.size()==0);
     }
     function bothRanked() {
      let joe=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/joe).data;
@@ -91,6 +91,11 @@ service cloud.firestore {
      let jt=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/finalVotes/joe).data;
      let mt=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/finalVotes/molly).data;
      return rankingSnapshotValid(jr,joe,molly) && rankingSnapshotValid(mr,joe,molly) && tieSnapshotFresh(jt,jr,mr) && tieSnapshotFresh(mt,jr,mr);
+    }
+    match /plans/{planId}/notes/{role} {
+     allow get: if role in ['joe','molly'] && anyPairMember(pair);
+     allow list,delete: if false;
+     allow create,update: if role in ['joe','molly'] && pairMember(pair,role) && dateBoth(pair,day) && planId in ['chill','nest','palm','miami','boat','gummies','club-firepit'] && planId in get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/joe).data.picks && planId in get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/molly).data.picks && request.resource.data.keys().hasOnly(['answers','updatedAt']) && request.resource.data.answers is string && request.resource.data.answers.size()<=6000 && request.resource.data.updatedAt==request.time;
     }
     match /rankings/{role} {
      allow get: if role in ['joe','molly'] && (pairMember(pair,role) || (pairMember(pair,role=='joe'?'molly':'joe') && dateBoth(pair,day) && bothRanked()));
