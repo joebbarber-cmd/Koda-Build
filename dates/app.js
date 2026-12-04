@@ -1,6 +1,8 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { getFirestore, doc, collection, getDoc, getDocFromServer, setDoc, writeBatch, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+// Refresh an older cached HTML shell before using the simplified page controls.
+if(!document.querySelector('#entry-page')){location.replace(location.pathname+'?update=simple-dates-2'+location.hash);await new Promise(()=>{})}
 const firebaseConfig={apiKey:'AIzaSyDDLo3Lrx8ai0YpshrMNsQaLqBgUeRjwUI',authDomain:'date-night-swipe-f4424.firebaseapp.com',projectId:'date-night-swipe-f4424',storageBucket:'date-night-swipe-f4424.firebasestorage.app',messagingSenderId:'838833567841',appId:'1:838833567841:web:d4b6835cfcc2d472335220'};
 const firebaseApp=initializeApp(firebaseConfig),firebaseAuth=getAuth(firebaseApp),db=getFirestore(firebaseApp);
 let authPromise=null,memberPromise=null,memberKey='';
