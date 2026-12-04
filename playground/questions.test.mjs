@@ -19,3 +19,14 @@ test('question IDs let an answer reopen even though the catalog creates fresh ob
  const question=questionsFor('palm')[2];assert.equal(questionsFor('palm').findIndex(item=>item.id===question.id),2);
  assert.notEqual(questionsFor('palm','joe')[0].placeholder,questionsFor('palm','molly')[0].placeholder);
 });
+test('dinner-out follow-ups add to the date instead of replacing dinner',()=>{
+ const dinner=questionsFor('chill'),after=dinner.find(q=>q.id==='after_dinner');
+ assert.equal(after.title,'After dinner, what sounds good?');
+ assert.deepEqual(after.choices,['Drinks by the fire','A skinny dip','Movie time','A little of everything']);
+ for(const id of ['chill','nest']){const choices=questionsFor(id).flatMap(q=>q.choices);assert.ok(!choices.some(choice=>/slow night in|takeout at home|room service|stay in instead/i.test(choice)))}
+});
+test('each follow-up preserves the selected date’s core activity',()=>{
+ const miami=questionsFor('miami').find(q=>q.id==='start');assert.ok(miami.choices.every(choice=>/ride/i.test(choice)));
+ const cozy=questionsFor('gummies').find(q=>q.id==='snacks');assert.ok(cozy.choices.includes('Pizza delivery'));assert.ok(!cozy.choices.includes('Takeout'));
+ const firepit=questionsFor('club-firepit').find(q=>q.id==='firepit');assert.ok(firepit.choices.includes('A skinny dip afterward'));
+});
