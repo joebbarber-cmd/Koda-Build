@@ -22,3 +22,16 @@ GitHub Pages serves three small shells, shared styles, and app.js. The Koda Buil
 One-shot reads and atomic writes use authenticated HTTPS through `firestore-http.mjs`, with an eight-second request timeout. They use the same Firebase ID token and Firestore rules as the SDK. The realtime date subscription uses forced long polling to avoid buffered streaming connections. A successful commit confirms the submission immediately; match loading is separate, and a failed result read does not mark a confirmed save as unsaved. Confirmed own picks are reused rather than reread.
 
 Validation: `node --test tests/firestore-http.test.mjs`; browser test of Molly submitting first, Joe submitting second, partner updates, and resubmission, using a separate pair.
+
+## Ranking and the final date
+
+Once both people finish swiping, mutual matches can be ranked using mini photo cards. Drag cards into 1st, 2nd, and 3rd, or tap a card and then a slot. Rankings award 3, 2, and 1 points. Two mutual matches require two ranked cards; a single mutual match wins automatically. Ranking ballots stay hidden from the other role until both have submitted valid rankings.
+
+Both pages calculate the same winning card from the saved ballots. If the highest scores tie, Molly’s higher-ranked choice among the tied dates wins: “Tie goes to the wife ;)”. There is no additional voting step. The result survives reloads. Changing swipe sets or ranking orders invalidates ballots that no longer apply. Results remain separate for every calendar date.
+
+Ranking ballots live at `datePairs/{pair}/rounds/{day}/rankings/{role}` (older `finalVotes` records are retained for compatibility but no longer used by this UI). Each write updates that role’s existing timestamp so the other page refreshes automatically. Votes are checked against the current swipe and ranking snapshots by Firestore rules. Legacy hash links keep their earlier swipe-only comparison flow.
+
+Validation:
+- `node --test tests/*.test.mjs`
+- `node tests/ranking-firestore.integration.mjs` (creates an isolated test pair)
+- Browser checks: drag and tap placement, submitting both rankings, shared winner, editing rankings, Molly’s tie preference, reload, and phone-width layout.

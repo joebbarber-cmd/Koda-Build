@@ -50,6 +50,58 @@ service cloud.firestore {
     allow delete: if false;
     allow create: if (anyPairMember(pair) || pairCreator(pair)) && day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$') && request.resource.data.keys().hasOnly(['date','joeSubmitted','mollySubmitted','joeUpdatedAt','mollyUpdatedAt']) && request.resource.data.date == day && request.resource.data.joeSubmitted == false && request.resource.data.mollySubmitted == false && request.resource.data.joeUpdatedAt == request.time && request.resource.data.mollyUpdatedAt == request.time;
     allow update: if (pairMember(pair,'joe') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joeSubmitted','joeUpdatedAt']) && request.resource.data.joeSubmitted == getAfter(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/joe).data.submitted && request.resource.data.joeUpdatedAt == request.time) || (pairMember(pair,'molly') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mollySubmitted','mollyUpdatedAt']) && request.resource.data.mollySubmitted == getAfter(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/molly).data.submitted && request.resource.data.mollyUpdatedAt == request.time);
+    function rankingSnapshotValid(r,joe,molly) {
+     let matches=joe.picks.toSet().intersection(molly.picks.toSet());
+     let count=matches.size()<3 ? matches.size() : 3;
+     return r.keys().hasOnly(['joePicks','mollyPicks','order']) && r.joePicks==joe.picks && r.mollyPicks==molly.picks && r.order is list && count>1 && r.order.size()==count && r.order.toSet().size()==count && matches.hasAll(r.order);
+    }
+    function rankingValid(r) {
+     let joe=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/joe).data;
+     let molly=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/molly).data;
+     return rankingSnapshotValid(r,joe,molly);
+    }
+    function bothRanked() {
+     let joe=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/joe).data;
+     let molly=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/molly).data;
+     let jr=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/rankings/joe).data;
+     let mr=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/rankings/molly).data;
+     return rankingSnapshotValid(jr,joe,molly) && rankingSnapshotValid(mr,joe,molly);
+    }
+    function rankPoints(order,id){return order[0]==id ? 3 : order[1]==id ? 2 : (order.size()>2 && order[2]==id) ? 1 : 0;}
+    function rankScore(joe,molly,id){return rankPoints(joe,id)+rankPoints(molly,id);}
+    function isLeader(joe,molly,id) {
+     let score=rankScore(joe,molly,id);
+     return (id in joe || id in molly) && score>=rankScore(joe,molly,joe[0]) && score>=rankScore(joe,molly,joe[1]) && score>=rankScore(joe,molly,joe.size()>2?joe[2]:id) && score>=rankScore(joe,molly,molly[0]) && score>=rankScore(joe,molly,molly[1]) && score>=rankScore(joe,molly,molly.size()>2?molly[2]:id);
+    }
+    function tieSnapshotFresh(t,joe,molly) {
+     return t.keys().hasOnly(['joePicks','mollyPicks','joeOrder','mollyOrder','choice']) && t.joePicks==joe.joePicks && t.mollyPicks==joe.mollyPicks && t.joeOrder==joe.order && t.mollyOrder==molly.order;
+    }
+    function tieWriteValid(t) {
+     let joe=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/joe).data;
+     let molly=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/molly).data;
+     let jr=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/rankings/joe).data;
+     let mr=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/rankings/molly).data;
+     return rankingSnapshotValid(jr,joe,molly) && rankingSnapshotValid(mr,joe,molly) && tieSnapshotFresh(t,jr,mr) && isLeader(jr.order,mr.order,t.choice);
+    }
+    function finalVotesReady() {
+     let joe=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/joe).data;
+     let molly=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/votes/molly).data;
+     let jr=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/rankings/joe).data;
+     let mr=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/rankings/molly).data;
+     let jt=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/finalVotes/joe).data;
+     let mt=get(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)/finalVotes/molly).data;
+     return rankingSnapshotValid(jr,joe,molly) && rankingSnapshotValid(mr,joe,molly) && tieSnapshotFresh(jt,jr,mr) && tieSnapshotFresh(mt,jr,mr);
+    }
+    match /rankings/{role} {
+     allow get: if role in ['joe','molly'] && (pairMember(pair,role) || (pairMember(pair,role=='joe'?'molly':'joe') && dateBoth(pair,day) && bothRanked()));
+     allow list,delete: if false;
+     allow create,update: if role in ['joe','molly'] && pairMember(pair,role) && dateBoth(pair,day) && rankingValid(request.resource.data) && getAfter(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)).data[role+'UpdatedAt']==request.time;
+    }
+    match /finalVotes/{role} {
+     allow get: if role in ['joe','molly'] && (pairMember(pair,role) || (pairMember(pair,role=='joe'?'molly':'joe') && dateBoth(pair,day) && finalVotesReady()));
+     allow list,delete: if false;
+     allow create,update: if role in ['joe','molly'] && pairMember(pair,role) && dateBoth(pair,day) && tieWriteValid(request.resource.data) && getAfter(/databases/$(database)/documents/datePairs/$(pair)/rounds/$(day)).data[role+'UpdatedAt']==request.time;
+    }
     match /votes/{role} {
      allow get: if role in ['joe','molly'] && (pairMember(pair,role) || (anyPairMember(pair) && dateBoth(pair,day)));
      allow list,delete: if false;
