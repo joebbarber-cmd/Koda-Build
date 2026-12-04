@@ -167,6 +167,6 @@ The copy focuses on:
 **Built for:** Small business owners who need custom apps without the enterprise price tag.  
 
 ### Shared date planning
-After the date is selected, both permanent profile pages show five questions tailored to that date. Quick choices allow multiple selections and “Surprise me,” with optional details. Answers stay as private local drafts until Finish publishes them together to that date’s Firestore `plans/{choice}/notes/{role}` document; each person can edit their own answers and see their partner’s answers. Unsaved drafts remain on the device for retry.
+After the date is selected, both permanent profile pages show five questions tailored to that date. Quick choices allow multiple selections and “Surprise me,” with optional details. The Set the mood dialog shows choices and text fields together. Share my vision publishes all answers together to that date’s Firestore `plans/{choice}/notes/{role}` document; each person can edit their own answers and see their partner’s answers. Unsaved drafts remain on the device for retry.
 
 Starting a new ranking first withdraws that person’s submitted ranking in Firestore. The selected date and planning section disappear until both current rankings are submitted. Completed server rankings take precedence over stale browser drafts. The integration test creates isolated test rounds to verify withdrawal, resubmission, shared answers, and ownership without changing Joe and Molly’s real picks.
