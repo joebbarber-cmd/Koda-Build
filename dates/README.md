@@ -16,3 +16,9 @@ No date creation or setup controls appear in the public UI. For future additions
 Firebase project: `date-night-swipe-f4424` (Spark plan, anonymous Authentication and Firestore). The security rules are in `firestore.rules`; publish changes through Firebase. Existing older `/dates/#round=...&key=...` links continue to use their original records. The original ChatGPT-hosted app is untouched.
 
 GitHub Pages serves three small shells, shared styles, and app.js. The Koda Build homepage is independent. All seven existing card photographs and ideas remain in app.js. Test fixtures use a separate pair; the real December 4 round is not populated with test votes.
+
+## Submission transport
+
+One-shot reads and atomic writes use authenticated HTTPS through `firestore-http.mjs`, with an eight-second request timeout. They use the same Firebase ID token and Firestore rules as the SDK. The realtime date subscription uses forced long polling to avoid buffered streaming connections. A successful commit confirms the submission immediately; match loading is separate, and a failed result read does not mark a confirmed save as unsaved. Confirmed own picks are reused rather than reread.
+
+Validation: `node --test tests/firestore-http.test.mjs`; browser test of Molly submitting first, Joe submitting second, partner updates, and resubmission, using a separate pair.
